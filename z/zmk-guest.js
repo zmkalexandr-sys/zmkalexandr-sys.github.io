@@ -5,7 +5,8 @@
  * Спецификация — docs/arhitektura-propuskov.md, раздел 7.3 (прошивка r18d).
  * Эталон — tool/zmk_pch_ref.py (векторы test/vectors/zmk_pch_v1.json, «r18d»).
  *
- * Без внешних библиотек и сетевых запросов. Работает в браузере (window.ZmkGuest)
+ * Без внешних библиотек. Сеть — только RelayChannel (MAX-r8): посредник сервера
+ * ZMK, если жилец разрешил ссылке открывать через интернет. Работает в браузере (window.ZmkGuest)
  * и в Node 20+ (module.exports) — так этот же код проверяется с настоящей
  * прошивкой на стенде (stend/bin/scen_zmk18_pipe).
  *
@@ -64,6 +65,19 @@
     CHUNK_SMALL: 18, // запасной путь: кусок влезает в пакет 23 байта
     HEAVY_GAP_MS: 1600, // плата: тяжёлое сообщение с подключения — не чаще 1,5 с
     REPLY_TIMEOUT_MS: 8000,
+    // [ВАЖНО, 14.12.2026, MAX-r8] Через интернет: флаг пропуска и посредник.
+    PF_REMOTE: 0x02, // жилец разрешил открывать через интернет (байт 72 пропуска, под подписью)
+    RELAY_URL: 'https://81-17-99-65.sslip.io:38443/r/v1',
+    RELAY_VER: 1,
+    RELAY_TOKEN_LEN: 16,
+    RELAY_CHUNK: 500, // как у приложения (ZmkRemote.chunkPayload)
+    RELAY_TIMEOUT_MS: 20000, // посредник ждёт плату до 10 с
+    RELAY_REPLY_MAX: 4400,
+  });
+
+  /** [MAX-r8] Итоги посредника (как ST_* в zmk_relay.py). */
+  const ST = Object.freeze({
+    OK: 0, FORMAT: 1, NOBOARD: 2, OFFLINE: 3, BUSY: 4, TIMEOUT: 5, CLOSED: 6, RATE: 7, SERVER: 8, LOCKED: 9,
   });
 
   /** Причины ответа платы (раздел 9 и канал 7.1–7.3). */
@@ -97,6 +111,8 @@
     BOUND: 0x4f,
     UNBOUND: 0x50,
     DAYLIMIT: 0x51,
+    REMOTE: 0x53, // [MAX-r8] через интернет нельзя: жилец не разрешил или на воротах выключено
+    LOCKED: 0x54,
   });
 
   /** Код реле в ответе (старый протокол платы). */
@@ -495,6 +511,8 @@
       return { ok: false, text: 'Пропуск принят, но ворота не открылись (код ' + r.relay + '). Попробуйте ещё раз.', retry: true };
     }
     switch (r.code) {
+      case R.REMOTE:
+        return { ok: false, text: 'Ворота сейчас не принимают открытие через интернет. Откройте у ворот (Android, Bluetooth) или попросите жильца.', retry: false };
       case R.BOUND:
         return { ok: false, text: 'Эту ссылку уже открыли на другом телефоне. Пересланная ссылка не работает — попросите новую у того, кто её прислал.', retry: false };
       case R.NOT_YET:
@@ -624,6 +642,135 @@
   }
 
   /**
+   * [ВАЖНО, 14.12.2026, MAX-r8] Канал пропусков через посредника сервера ZMK —
+   * тот же интерфейс, что у Channel (request, hello, heavy), поэтому
+   * openWithLink работает и с ним. Запрос: [1][группа 8][ворота][ключ сеанса 16]
+   * [кусков] и куски [длина 2 LE][номер][всего][данные]; ответ: [1][итог]
+   * [ключ 16][ответ платы]. Content-Type text/plain — «простой» запрос, без
+   * предварительного OPTIONS (посредник разрешает только сайт ZMK).
+   * Ошибки — ZmkGuestError с кодом 'net' (нет связи) или 'st-<итог>'.
+   */
+  class RelayChannel {
+    /**
+     * @param {Uint8Array} group 8 байт группы (из пропуска гостя).
+     * @param {number} gate Ворота 0…15.
+     * @param {{fetch?: function, url?: string, timeoutMs?: number, sleep?: function(number): Promise<void>}} [opt]
+     */
+    constructor(group, gate, opt = {}) {
+      if (!(group instanceof Uint8Array) || group.length !== C.GROUP_LEN || gate < 0 || gate > 15) {
+        throw new ZmkGuestError('link', 'группа или ворота');
+      }
+      this.group = group;
+      this.gate = gate;
+      this.fetch = opt.fetch || ((...a) => fetch(...a));
+      this.url = opt.url || C.RELAY_URL;
+      this.timeoutMs = opt.timeoutMs || C.RELAY_TIMEOUT_MS;
+      this.sleep = opt.sleep || ((ms) => new Promise((res) => setTimeout(res, ms)));
+      this.token = new Uint8Array(C.RELAY_TOKEN_LEN);
+      this.lastHeavy = 0;
+    }
+
+    /** @private Тело запроса из кусков (пусто — закрыть сеанс). */
+    body(parts) {
+      const head = concat(new Uint8Array([C.RELAY_VER]), this.group, new Uint8Array([this.gate]), this.token,
+        new Uint8Array([parts.length]));
+      const out = [head];
+      for (const p of parts) out.push(new Uint8Array([p.length & 0xff, p.length >> 8]), p);
+      return concat(...out);
+    }
+
+    /** @private POST и разбор ответа посредника. @returns {Promise<Uint8Array>} ответ платы */
+    async post(body) {
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = setTimeout(() => ctl && ctl.abort(), this.timeoutMs);
+      let res;
+      let b;
+      try {
+        res = await this.fetch(this.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body,
+          cache: 'no-store',
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+          signal: ctl ? ctl.signal : undefined,
+        });
+        if (!res.ok) throw new ZmkGuestError('net', 'посредник: HTTP ' + res.status);
+        b = new Uint8Array(await res.arrayBuffer());
+      } catch (e) {
+        if (e instanceof ZmkGuestError) throw e;
+        throw new ZmkGuestError('net', 'нет связи с посредником');
+      } finally {
+        clearTimeout(timer);
+      }
+      // Zero-Trust: версия, известный итог, длина.
+      if (b.length < 2 + C.RELAY_TOKEN_LEN || b[0] !== C.RELAY_VER || b[1] > ST.LOCKED ||
+          b.length > 2 + C.RELAY_TOKEN_LEN + C.RELAY_REPLY_MAX) {
+        throw new ZmkGuestError('st-' + ST.SERVER, 'ответ посредника не разобрался');
+      }
+      const tok = b.slice(2, 2 + C.RELAY_TOKEN_LEN);
+      if (tok.some((x) => x !== 0)) this.token = tok;
+      if (b[1] === ST.CLOSED) this.token = new Uint8Array(C.RELAY_TOKEN_LEN);
+      if (b[1] !== ST.OK) throw new ZmkGuestError('st-' + b[1], 'посредник: итог ' + b[1]);
+      return b.slice(2 + C.RELAY_TOKEN_LEN);
+    }
+
+    /** Сообщение и ответ платы. @param {Uint8Array} msg @returns {Promise<Uint8Array>} */
+    async request(msg) {
+      return this.post(this.body(chunks(msg, C.RELAY_CHUNK)));
+    }
+
+    /**
+     * «Привет» через посредника.
+     *
+     * [ВАЖНО, 23 дек. 2026] «Занято» на «привете» — оба места у ворот заняты
+     * другими телефонами: до платы ничего не дошло, повторить безопасно (как
+     * в приложении, zmk_remote.dart). Повторов два, паузы 0,7 и 1,4 с и до
+     * 0,3 с случайно — чтобы телефоны не стучались вместе.
+     */
+    async hello() {
+      const waits = [700, 1400];
+      for (let i = 0; ; i++) {
+        let raw;
+        try {
+          raw = await this.request(new Uint8Array([C.T_HELLO]));
+        } catch (e) {
+          if (!(e instanceof ZmkGuestError) || e.code !== 'st-' + ST.BUSY || i >= waits.length) throw e;
+          await this.sleep(waits[i] + Math.floor(Math.random() * 300));
+          continue;
+        }
+        const h = parseHello(raw);
+        if (h === null) throw new ZmkGuestError('reply', 'ответ «привет» не разобрался');
+        return h;
+      }
+    }
+
+    /** Тяжёлое — не чаще раза в 1,6 с (как у Channel). */
+    async heavy(msg) {
+      const wait = this.lastHeavy + C.HEAVY_GAP_MS - Date.now();
+      if (this.lastHeavy !== 0 && wait > 0) await this.sleep(wait);
+      this.lastHeavy = Date.now();
+      return this.request(msg);
+    }
+
+    /** Закрыть сеанс у посредника и платы (место — следующему). Ошибки не важны. */
+    async close() {
+      if (this.token.every((x) => x === 0)) return;
+      try {
+        await this.post(this.body([]));
+      } catch (e) {
+        if (!(e instanceof ZmkGuestError)) throw e;
+      }
+      this.token = new Uint8Array(C.RELAY_TOKEN_LEN);
+    }
+  }
+
+  /** [MAX-r8] Пропуск гостя разрешает открывать через интернет. @param {object} g decodePass */
+  function remoteAllowed(g) {
+    return g !== null && typeof g === 'object' && (g.flags & C.PF_REMOTE) !== 0;
+  }
+
+  /**
    * Весь обмен «открыть» по ссылке гостя: привет (свои ли это ворота, умеют
    * ли гостей), первое открытие ключом этого телефона. Первое открытие тем
    * же ключом, что уже привязан, плата принимает как обычное — поэтому
@@ -654,6 +801,7 @@
   return Object.freeze({
     C,
     R,
+    ST,
     RELAY,
     ZmkGuestError,
     concat,
@@ -682,6 +830,8 @@
     phoneGateNow,
     replyText,
     Channel,
+    RelayChannel,
+    remoteAllowed,
     openWithLink,
   });
 });
