@@ -61,11 +61,32 @@
       msg.textContent = 'Ссылка неполная — попросите прислать её заново целиком.';
       return;
     }
+    // [MAX-r9] Ссылка «заявка из дома» (q) вставляется в настройки ворот, где
+    // уже есть код дома: заявке нужен код дома, новое устройство его не знает.
+    const ask = location.hash.charAt(1) === 'q';
+    const where = ask
+      ? 'ZMK → ⚙ ворот (где уже есть код дома) → «Есть ссылка ZMK» → «Вставить»'
+      : 'ZMK → «Добавить устройство» → «Есть ссылка ZMK» → «Вставить»';
+    if (ask) {
+      $('lead').textContent = 'Это ссылка для заявки на пропуск из дома. Она открывается в приложении ZMK.';
+      const steps = $('steps').querySelectorAll('li');
+      if (steps.length > 1) steps[1].textContent = 'Откройте ' + where + '.';
+      const kk = $('kkcopy');
+      if (kk) {
+        kk.textContent = 'Бұл — үйден рұқсатнамаға өтінім беру сілтемесі. «Скопировать ссылку» батырмасын басыңыз, ' +
+          'содан кейін ZMK қосымшасында: үй коды бар қақпаның ⚙ → «ZMK сілтемесі бар» → «Қою».';
+      }
+      const en = $('encopy');
+      if (en) {
+        en.textContent = 'This is a link to request a pass from home. Tap “Скопировать ссылку” (copy link), then in ' +
+          'the ZMK app: ⚙ of the gate that already has the house code → “I have a ZMK link” → “Paste”.';
+      }
+    }
     btn.addEventListener('click', () =>
       copyLink((ok) => {
         msg.className = ok ? 'note ok' : 'note bad';
         msg.textContent = ok
-          ? 'Скопировано. Теперь откройте ZMK → «Добавить устройство» → «Есть ссылка ZMK» → «Вставить».'
+          ? 'Скопировано. Теперь откройте ' + where + '.'
           : 'Не удалось скопировать. Нажмите и удерживайте адрес в строке браузера → «Копировать».';
       }),
     );
@@ -171,6 +192,15 @@
         case 'old': return 'Ворота ещё не обновлены для пропусков гостей. Попросите жильца открыть вам.';
         case 'unclaimed': return 'Ворота ещё не настроены администратором.';
         case 'timeout': return 'Ворота не ответили. Подойдите ближе и нажмите снова.';
+        // [ВАЖНО, 14.12.2026, MAX-r8] Через интернет — итоги посредника.
+        case 'net': return 'Нет интернета или сервер ZMK недоступен. Проверьте интернет и нажмите снова.';
+        case 'st-' + G.ST.NOBOARD: return 'Сервер не знает эти ворота. Попросите жильца открыть вам.';
+        case 'st-' + G.ST.OFFLINE:
+          return 'Ворота сейчас не на связи с интернетом. Откройте у ворот (Android, Bluetooth) или попросите жильца.';
+        case 'st-' + G.ST.BUSY:
+        case 'st-' + G.ST.RATE: return 'Ворота заняты. Подождите пару секунд и нажмите снова.';
+        case 'st-' + G.ST.TIMEOUT: return 'Ворота не ответили. Возможно, уже открылись — посмотрите. Нет — нажмите снова.';
+        case 'st-' + G.ST.CLOSED: return 'Связь прервалась. Нажмите снова.';
         default: return 'Непонятный ответ ворот. Нажмите снова.';
       }
     }
@@ -219,8 +249,12 @@
       (link.g.maxUses ? ' · открытий: ' + link.g.maxUses : '');
     const late = G.phoneGateNow() > link.g.notAfter + 300;
 
+    // [ВАЖНО, 14.12.2026, MAX-r8, РЕШЕНИЕ ВЛАДЕЛЬЦА] Жилец разрешил через
+    // интернет — кнопка «Открыть через интернет» (и на iPhone). Нет — как было:
+    // только Bluetooth в Chrome на Android.
+    const remote = G.remoteAllowed(link.g);
     const why = whyNoBluetooth();
-    if (why !== null) {
+    if (why !== null && !remote) {
       state(why, 'warn');
       $('gopen').hidden = true;
       $('gcopy').hidden = false;
@@ -245,19 +279,65 @@
       }
     } catch (e) {
       console.warn('[ZMK] хранилище:', e && e.message);
-      state('Браузер не сохраняет данные (режим инкогнито?). Откройте ссылку в обычной вкладке Chrome — ' +
+      state('Браузер не сохраняет данные (режим инкогнито?). Откройте ссылку в обычной вкладке браузера — ' +
         'иначе пропуск привяжется к ключу, который пропадёт.', 'bad');
       return;
     }
     if (key.bound) $('gonce').textContent = 'Пропуск привязан к этому телефону.';
     state(late ? 'Срок пропуска, похоже, закончился — можно попробовать.' : '', late ? 'warn' : '');
+
+    const net = $('gnet');
+    let busy = false;
+    /** Обе кнопки — недоступны, пока идёт обмен. */
+    function lock(on) {
+      busy = on;
+      btn.disabled = on;
+      net.disabled = on;
+    }
+    /** Итог платы — на экран; принят — ссылка привязана к этому телефону. */
+    async function done(r) {
+      const t = G.replyText(r, link.ble);
+      state(t.text, t.ok ? 'ok' : 'bad');
+      if (r.code === G.R.OK) {
+        await markBound(db, id);
+        $('gonce').textContent = 'Пропуск привязан к этому телефону.';
+      }
+    }
+
+    if (remote) {
+      net.hidden = false;
+      $('gnetnote').hidden = false;
+      $('gnetkk').hidden = false;
+      if (why !== null) {
+        // Bluetooth недоступен (iPhone и др.) — только через интернет, главной кнопкой.
+        btn.hidden = true;
+        $('gsteps').hidden = true;
+        $('gblekk').hidden = true;   // [23.12.2026] казахская подсказка про Bluetooth — тоже: кнопки «Открыть» здесь нет
+        net.className = 'btn big';
+      }
+      net.disabled = false;
+      net.addEventListener('click', async () => {
+        if (busy) return;
+        lock(true);
+        const ch = new G.RelayChannel(link.g.group, G.singleGate(link.g.gates));
+        try {
+          state('Открываю через интернет…');
+          await done(await G.openWithLink(ch, link, key, crypto.subtle));
+        } catch (e) {
+          console.warn('[ZMK] через интернет:', e && e.code, e && e.message);
+          state(errorText(e, link.ble), 'bad');
+        } finally {
+          await ch.close();
+          lock(false);
+        }
+      });
+    }
+    if (why !== null) return;
     btn.disabled = false;
 
-    let busy = false;
     btn.addEventListener('click', async () => {
       if (busy) return;
-      busy = true;
-      btn.disabled = true;
+      lock(true);
       let device = null;
       try {
         state('Выберите ворота в списке…');
@@ -275,20 +355,13 @@
         });
         await chr.startNotifications();
         state('Проверяю пропуск…');
-        const r = await G.openWithLink(ch, link, key, crypto.subtle);
-        const t = G.replyText(r, link.ble);
-        state(t.text, t.ok ? 'ok' : 'bad');
-        if (r.code === G.R.OK) {
-          await markBound(db, id);
-          $('gonce').textContent = 'Пропуск привязан к этому телефону.';
-        }
+        await done(await G.openWithLink(ch, link, key, crypto.subtle));
       } catch (e) {
         console.warn('[ZMK] открыть:', e && (e.code || e.name), e && e.message);
         state(errorText(e, link.ble), 'bad');
       } finally {
         if (device && device.gatt && device.gatt.connected) device.gatt.disconnect(); // ворота снова видны другим
-        busy = false;
-        btn.disabled = false;
+        lock(false);
       }
     });
   }
