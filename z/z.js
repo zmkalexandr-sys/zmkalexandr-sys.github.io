@@ -476,7 +476,22 @@
     });
   }
 
+  /** Скрипты страницы не догрузились (слабая связь у ворот) — сказать и дать обновить. */
+  function halfLoaded() {
+    $('ctitle').textContent = T('Страница загрузилась не полностью', 'Бет толық жүктелмеді', 'The page did not load completely');
+    $('lead').textContent = T('Проверьте интернет и обновите страницу.', 'Интернетті тексеріп, бетті жаңартыңыз.', 'Check the internet and reload the page.');
+    $('steps').hidden = true;
+    $('play').hidden = true;
+    const again = $('copy');
+    again.textContent = T('Обновить', 'Жаңарту', 'Reload');
+    again.addEventListener('click', () => location.reload()); // ссылка в адресе остаётся
+  }
+
   applyLang();
+  if (!G || !X) {
+    halfLoaded();
+    return;
+  }
   const frag = G.parseFragment(location.hash);
   if (frag !== null && frag.letter === 'g') {
     guestMain(frag.payload).catch((e) => {
