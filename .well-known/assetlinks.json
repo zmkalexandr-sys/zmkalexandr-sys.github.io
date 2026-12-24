@@ -1,0 +1,22 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kz.zmk.gate",
+      "sha256_cert_fingerprints": [
+        "C0:4D:93:7A:F2:AD:28:40:88:19:9F:16:15:C9:E8:32:82:D4:69:0E:25:52:81:8E:BA:71:D8:92:A8:C1:FB:AF"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kz.zmk.gate.test",
+      "sha256_cert_fingerprints": [
+        "AE:9F:3A:1B:AA:A0:A3:4A:92:3B:49:92:03:7F:B3:2F:23:60:2C:97:E7:69:AE:2F:2F:A0:AA:8E:66:BA:76:F4"
+      ]
+    }
+  }
+]
