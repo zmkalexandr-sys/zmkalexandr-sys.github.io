@@ -20,6 +20,7 @@
   'use strict';
   const G = window.ZmkGuest;
   const X = window.ZmkGuestText;
+  const S = window.ZmkGuestLink;
   const $ = (id) => document.getElementById(id);
   const DB_NAME = 'zmk-guest';
   const DB_STORE = 'keys';
@@ -390,6 +391,81 @@
     $('ghelp').hidden = false;
   }
 
+  /**
+   * [ВАЖНО, 27.12.2026] Короткая ссылка «#s»: пропуск — с сервера ZMK (шифр;
+   * ключ — в самой ссылке). Забранный остаётся в этом браузере до конца срока:
+   * второй раз страница откроется, даже если сервер молчит.
+   * @param {Uint8Array} k 16 байт из ссылки.
+   */
+  async function shortMain(k) {
+    $('copyview').hidden = true;
+    $('guest').hidden = false;
+    $('gonce').hidden = true;
+    glyph($('gtile'), kind);
+    $('gopen').disabled = true;
+    if (!window.isSecureContext || !window.crypto || !crypto.subtle) {
+      mode('off');
+      state(T('Откройте ссылку по https:// в Google Chrome.', 'Сілтемені Google Chrome-да https:// арқылы ашыңыз.', 'Open the link over https:// in Google Chrome.'), 'bad');
+      return;
+    }
+    mode('work', T('СВЯЗЬ', 'БАЙЛАНЫС', 'CONNECTING'));
+    state(T('Загружаю пропуск…', 'Рұқсатнама жүктелуде…', 'Loading the pass…'), 'work');
+    let db = null;
+    let payload = null;
+    let id = '';
+    try {
+      if (k.length !== S.KEY_LEN) throw new G.ZmkGuestError('link', 'ключ короткой ссылки');
+      id = 's:' + G.hex(await S.idOf(k, crypto.subtle));
+      try {
+        db = await dbOpen();
+        const old = await dbDo(db, 'readonly', (s) => s.get(id));
+        if (old && old.payload instanceof Uint8Array) payload = old.payload;
+      } catch (e) {
+        console.warn('[ZMK] хранилище:', e && e.message); // не помнит — спросим сервер; о самом хранилище скажет guestMain
+      }
+      if (payload === null) {
+        payload = await S.load(k, crypto.subtle);
+        const g = (await G.parseGuestPayload(S.split(payload).core, crypto.subtle)).g;
+        if (db !== null) {
+          try {
+            await dbDo(db, 'readwrite', (s) => s.put({ payload, notAfter: g.notAfter }, id));
+          } catch (e) {
+            console.warn('[ZMK] пропуск не запомнился:', e && e.message);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[ZMK] короткая ссылка:', e && e.code, e && e.message);
+      const code = e instanceof G.ZmkGuestError ? e.code : 'net';
+      mode('off');
+      if (code === 'gone') {
+        state(T('Срок ссылки закончился. Попросите новую у того, кто её прислал.', 'Сілтеме мерзімі бітті. Жіберген адамнан жаңасын сұраңыз.',
+          'The link has expired. Ask the person who sent it for a new one.'), 'bad');
+        return;
+      }
+      if (code === 'link') {
+        state(T('Ссылка испорчена — попросите прислать её заново целиком.', 'Сілтеме бүлінген — оны толығымен қайта жіберуді сұраңыз.',
+          'The link is damaged — ask for it to be sent again in full.'), 'bad');
+        return;
+      }
+      state(code === 'busy'
+        ? T('Слишком много запросов. Подождите минуту.', 'Сұраныс тым көп. Бір минут күтіңіз.', 'Too many requests. Wait a minute.')
+        : T('Нет интернета или сервер ZMK недоступен. Проверьте интернет.', 'Интернет жоқ немесе ZMK сервері қолжетімсіз. Интернетті тексеріңіз.',
+          'No internet or the ZMK server is unreachable. Check the internet.'), 'bad');
+      const again = $('galt');
+      again.textContent = T('Попробовать ещё раз', 'Қайталап көру', 'Try again');
+      again.hidden = false;
+      again.onclick = () => {
+        again.hidden = true;
+        again.onclick = null;
+        run(shortMain(k));
+      };
+      return;
+    }
+    $('gonce').hidden = false;
+    await guestMain(payload);
+  }
+
   /** @param {Uint8Array} payload Байты ссылки после «#g». */
   async function guestMain(payload) {
     $('copyview').hidden = true;
@@ -404,7 +480,8 @@
     }
     let link;
     try {
-      link = await G.parseGuestPayload(payload, crypto.subtle);
+      const hint = S.split(payload);
+      link = { ...(await G.parseGuestPayload(hint.core, crypto.subtle)), kind: hint.kind, help: hint.help };
     } catch (e) {
       console.warn('[ZMK] ссылка не разобралась:', e && e.message);
       state(T('Ссылка испорчена — попросите прислать её заново целиком.', 'Сілтеме бүлінген — оны толығымен қайта жіберуді сұраңыз.',
@@ -549,15 +626,20 @@
     /** Через интернет: любой телефон, без списка устройств. */
     async function byNet() {
       const ch = new G.RelayChannel(link.g.group, G.singleGate(link.g.gates));
+      let r = null;
       try {
         step(T('СВЯЗЬ', 'БАЙЛАНЫС', 'CONNECTING'), T('Открываю через интернет…', 'Интернет арқылы ашып жатырмын…', 'Opening over the internet…'));
-        await done(await G.openWithLink(ch, link, key, crypto.subtle));
+        r = await G.openWithLink(ch, link, key, crypto.subtle);
       } catch (e) {
         console.warn('[ZMK] через интернет:', e && e.code, e && e.message);
         fail(errorText(e, link.ble));
       } finally {
-        await ch.close();
+        // [НАЙДЕНО ПРИ ПРОВЕРКЕ, 27.12.2026] Место на плате (их два) освобождаем
+        // сразу, а не после пяти секунд «Открыто»: иначе третий телефон в эти
+        // секунды получал бы «занято». Человек закрытия не ждёт.
+        ch.close().catch((e) => console.warn('[ZMK] сеанс не закрылся:', e && e.message));
       }
+      if (r !== null) await done(r);
       // Через интернет не вышло, а рядом можно — показать, чем ещё открыть.
       alt.classList.toggle('hot', !alt.hidden && document.body.dataset.mode === 'fail');
     }
@@ -614,6 +696,15 @@
     lock(false);
   }
 
+  /** Непредвиденный сбой экрана — словами, а не молчащей кнопкой. @param {Promise<void>} p */
+  function run(p) {
+    p.catch((e) => {
+      console.error('[ZMK] страница гостя:', e);
+      mode('off');
+      state(T('Сбой страницы. Обновите её.', 'Бет қатесі. Оны жаңартыңыз.', 'Page error. Reload it.'), 'bad');
+    });
+  }
+
   /** Скрипты страницы не догрузились (слабая связь у ворот) — сказать и дать обновить. */
   function halfLoaded() {
     $('ctitle').textContent = T('Страница загрузилась не полностью', 'Бет толық жүктелмеді', 'The page did not load completely');
@@ -626,17 +717,15 @@
   }
 
   applyLang();
-  if (!G || !X) {
+  if (!G || !X || !S) {
     halfLoaded();
     return;
   }
   const frag = G.parseFragment(location.hash);
   if (frag !== null && frag.letter === 'g') {
-    guestMain(frag.payload).catch((e) => {
-      console.error('[ZMK] страница гостя:', e);
-      mode('off');
-      state(T('Сбой страницы. Обновите её.', 'Бет қатесі. Оны жаңартыңыз.', 'Page error. Reload it.'), 'bad');
-    });
+    run(guestMain(frag.payload));
+  } else if (frag !== null && frag.letter === 's') {
+    run(shortMain(frag.payload));
   } else {
     copyMain();
   }
