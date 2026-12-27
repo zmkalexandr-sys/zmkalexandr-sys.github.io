@@ -8,6 +8,12 @@
      (любой телефон, и iPhone): через посредника сервера ZMK (connect-src ниже).
      Первое открытие привязывает ссылку к этому телефону; пересланная ссылка
      на другом телефоне не откроет.
+     [ВАЖНО, 27.12.2026, РЕШЕНИЕ ВЛАДЕЛЬЦА] Экран — как главная кнопка
+     приложения: та же круглая кнопка, те же цвета вида устройства, тот же ход
+     («связь» — кольцо крутится, «открыто» — вспышка, отказ — оранжевый). Телефон
+     на странице — администратора объекта, из самой ссылки; номера ZMK здесь нет.
+     [27.12.2026] «#s…» — короткая ссылка: тот же пропуск лежит на сервере ZMK
+     зашифрованным, ключ — только в ссылке (z-link.js).
   2. Остальные ссылки ZMK (приглашение, ответ, пропуск жильца, бюллетень)
      открываются в приложении — здесь только «Скопировать ссылку».
 
@@ -24,77 +30,146 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://81-17-99-65.sslip.io:38443; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#081020">
+<meta name="theme-color" content="#0d1733">
 <title>Ссылка ZMK</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <style>
-  /* Тёмное оформление в стиле сайта и приложения ZMK (цвета — как в zmk.css). */
-  :root{color-scheme:dark;--bg:#081020;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.22);--text:#eef3f9;--soft:#c7d2e3;--muted:#8a9bb5;--acc:#4ade80;--acc2:#86efac;--acc-on:#052e16;--hdr:rgba(8,16,32,.86);--red:#fca5a5;--amber:#fcd34d}
+  /* Цвета — ZmkAccent приложения (lib/zmk_look.dart): шлагбаум, дверь, ворота,
+     выключатель; отказ — оранжевый у любого. */
+  :root{color-scheme:dark;--base:#16224a;--base2:#121a3a;--text:#f4f7ff;--soft:#c7d2ee;--mute:#93a6db;
+    --light:#00e676;--deep:#00bfa5;--glow:#2979ff;--r1:#00e676;--r2:#1de9b6;--r3:#00b0ff;--f1:#00c853;--f2:#00bfa5;--f3:#0091ea;--d1:#00e676;--d2:#69f0ae;--on:#fff;--ond:#003d1a;
+    --light-rgb:0,230,118;--glow-rgb:41,121,255}
+  body[data-kind="door"]{--light:#448aff;--deep:#2962ff;--glow:#00b8d4;--r1:#82b1ff;--r2:#448aff;--r3:#00e5ff;--f1:#448aff;--f2:#2962ff;--f3:#304ffe;--d1:#80d8ff;--d2:#82b1ff;--ond:#0d2a6b;--light-rgb:68,138,255;--glow-rgb:0,184,212}
+  body[data-kind="gates"]{--light:#b388ff;--deep:#7c4dff;--glow:#ff4081;--r1:#ea80fc;--r2:#b388ff;--r3:#7c4dff;--f1:#9c6bff;--f2:#7c4dff;--f3:#651fff;--d1:#d1b3ff;--d2:#ea80fc;--ond:#2a0a5e;--light-rgb:179,136,255;--glow-rgb:255,64,129}
+  body[data-kind="switch"]{--light:#ffd600;--deep:#ff9100;--glow:#ff7043;--r1:#ffd600;--r2:#ff9100;--r3:#ffea00;--f1:#fff59d;--f2:#ffd600;--f3:#ffab00;--d1:#fff59d;--d2:#ffd600;--on:#4a2f00;--ond:#4a2f00;--light-rgb:255,214,0;--glow-rgb:255,112,67}
+  body[data-mode="fail"]{--light:#ff6d00;--deep:#ff3d00;--glow:#2979ff;--r1:#ff9100;--r2:#ff3d00;--r3:#ffab40;--f1:#3a2233;--f2:#31203a;--f3:#2a1a2e;--on:#fff;--light-rgb:255,109,0;--glow-rgb:41,121,255}
   *{box-sizing:border-box}
-  html{background:var(--bg)}
-  body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,rgba(74,222,128,.10),transparent 60%),var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
-  header{background:var(--hdr);padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.06)}
-  header img{display:block;height:40px;width:auto}
-  main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px}
-  h1{font-size:26px;line-height:1.25;margin:0 0 8px}
-  h2{font-size:17px;margin:0 0 6px}
-  p{margin:0 0 10px;color:var(--soft)}
-  ol{margin:0 0 16px;padding-left:22px;color:var(--soft)}
-  li{margin-bottom:6px}
-  b{color:var(--text)}
-  a{color:var(--acc)}
+  html{background:#0a1026}
+  body{margin:0;min-height:100vh;min-height:100svh;color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    display:flex;flex-direction:column;background:linear-gradient(#0d1733,#0a1026);position:relative;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;transition:opacity .4s;
+    background:radial-gradient(130vmin 130vmin at 0 0,rgba(var(--light-rgb),.42),rgba(var(--light-rgb),0)),radial-gradient(120vmin 120vmin at 100% 100%,rgba(var(--glow-rgb),.40),rgba(var(--glow-rgb),0)),linear-gradient(#0d1733,#0a1026)}
+  body{z-index:0}
   [hidden]{display:none !important}
-  .btn{display:block;width:100%;min-height:52px;border:1px solid var(--acc);border-radius:999px;padding:14px 18px;font-family:inherit;font-size:17px;font-weight:700;line-height:1.2;cursor:pointer;background:var(--acc);color:var(--acc-on);text-align:center;text-decoration:none}
-  .btn:active{background:var(--acc2);border-color:var(--acc2)}
+  a{color:var(--light)}
+  p{margin:0}
+  header,main,footer{width:100%;max-width:440px;margin:0 auto;padding-left:18px;padding-right:18px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:10px}
+  header img{display:block;height:30px;width:auto}
+  .pill{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#003d1a;background:#00e676;border-radius:999px;padding:6px 13px;box-shadow:0 0 14px rgba(0,230,118,.5)}
+  main{flex:1;display:flex;flex-direction:column}
+  .card{flex:1;display:flex;flex-direction:column;border-radius:28px;padding:20px;border:1.2px solid rgba(var(--light-rgb),.6);box-shadow:0 0 36px rgba(var(--light-rgb),.30);transition:border-color .3s,box-shadow .3s;
+    background:linear-gradient(160deg,rgba(var(--light-rgb),.55),rgba(var(--light-rgb),0) 48%),linear-gradient(160deg,var(--base) 48%,var(--base2))}
+  .who{display:flex;align-items:center;gap:14px}
+  .tile{flex:0 0 56px;height:56px;border-radius:17px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--light),var(--deep));box-shadow:0 0 18px rgba(var(--light-rgb),.45)}
+  body[data-kind="switch"]:not([data-mode="fail"]) .tile{color:#4a2f00}
+  .tile svg{width:32px;height:32px}
+  .who h1{font-size:25px;line-height:1.15;font-weight:800;margin:0;overflow-wrap:anywhere}
+  .who p{color:var(--soft);font-size:14px;line-height:1.35;margin-top:3px}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px 0 12px}
+  /* Главная кнопка: кольцо 4 %, середина, блик. */
+  .round{--side:min(64vw,268px,35vh);position:relative;width:var(--side);height:var(--side);border:0;border-radius:50%;padding:0;background:none;color:var(--on);font-family:inherit;font-weight:800;font-size:calc(var(--side)*.115);line-height:1.15;letter-spacing:.045em;cursor:pointer;touch-action:manipulation;box-shadow:0 0 28px rgba(var(--light-rgb),.45);transition:box-shadow .26s,transform .12s}
+  .round:active:not(:disabled){transform:scale(.97)}
+  .round:focus-visible{outline:3px solid #fff;outline-offset:6px}
+  .round:disabled{cursor:default}
+  .ring,.face,.shine{position:absolute;border-radius:50%}
+  .ring{inset:0;background:conic-gradient(from 90deg,var(--r1),var(--r2),var(--r3),var(--r1))}
+  .face{inset:4%;background:linear-gradient(135deg,var(--f1),var(--f2),var(--f3))}
+  .shine{inset:4%;background:radial-gradient(90% 90% at 35% 12%,rgba(255,255,255,.26),rgba(255,255,255,0))}
+  .lab{position:absolute;inset:8%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;text-shadow:0 0 8px rgba(0,0,0,.35)}
+  .lab svg{width:calc(var(--side)*.24);height:calc(var(--side)*.24)}
+  body[data-kind="switch"]:not([data-mode="fail"]) .lab{text-shadow:none}
+  body[data-mode="work"] .face{background:linear-gradient(135deg,#123f63,#0e2f4a)}
+  body[data-mode="work"] .lab{color:#b9f6ff;font-size:.74em;text-shadow:0 0 8px rgba(0,0,0,.35)}
+  body[data-mode="work"] .ring{background:conic-gradient(from 90deg,rgba(var(--light-rgb),0) 0 12%,var(--r3),var(--r1));animation:spin 1.1s linear infinite}
+  body[data-mode="done"] .face{background:linear-gradient(135deg,var(--d1),var(--d2))}
+  body[data-mode="done"] .round{box-shadow:0 0 46px 6px rgba(var(--light-rgb),.85)}
+  body[data-mode="done"] .lab{color:var(--ond);text-shadow:none;flex-direction:row;gap:7px}
+  body[data-mode="done"] .lab svg{width:calc(var(--side)*.13);height:calc(var(--side)*.13)}
+  .lab>span{display:block;line-height:1.1}
+  .lab svg{display:block}
+  body[data-mode="done"] .round::after{content:"";position:absolute;inset:0;border-radius:50%;border:5px solid var(--d2);animation:ripple .75s ease-out both}
+  body[data-mode="fail"] .round{animation:shake .38s ease-in-out}
+  body[data-mode="off"] .round{opacity:.4;box-shadow:none}
+  @keyframes spin{to{transform:rotate(1turn)}}
+  @keyframes ripple{from{opacity:.9}to{opacity:0;transform:scale(1.32)}}
+  @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+  @media (prefers-reduced-motion:reduce){body[data-mode] .ring,body[data-mode] .round,body[data-mode] .round::after{animation:none}}
+  .chip{min-width:150px;max-width:100%;border-radius:18px;padding:9px 16px;text-align:center;font-size:14px;font-weight:600;line-height:1.3;background:rgba(255,255,255,.14);color:var(--text);transition:background .26s}
+  .chip.ok{background:var(--light);color:var(--ond);font-weight:700;box-shadow:0 0 16px rgba(var(--light-rgb),.6)}
+  .chip.bad,.chip.warn{background:#ff6d00;color:#fff;box-shadow:0 0 16px rgba(255,109,0,.6)}
+  .chip.work{background:rgba(0,176,255,.25);color:#b9f6ff}
+  .route{display:flex;align-items:center;gap:8px;color:var(--light);font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+  .route svg{width:19px;height:19px}
+  .small{color:var(--mute);font-size:13px;line-height:1.35;text-align:center}
+  .out{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;border-radius:999px;border:1px solid rgba(160,190,255,.35);background:rgba(255,255,255,.05);color:var(--text);font-family:inherit;font-weight:700;font-size:15px;line-height:1.2;padding:11px 16px;text-decoration:none;cursor:pointer;text-align:center}
+  .out:active{background:rgba(255,255,255,.12)}
+  .out:disabled{opacity:.5}
+  .out svg{width:20px;height:20px;flex:0 0 20px}
+  .out+.small{margin-top:12px}
+  .out.hot{border-color:var(--light);box-shadow:0 0 16px rgba(var(--light-rgb),.45)}
+  .help{margin-top:12px;padding:11px 14px 12px;border-radius:22px;border:1px solid rgba(160,190,255,.18);background:rgba(10,16,38,.55)}
+  .help p{font-size:14px;color:var(--soft)}
+    .two{display:flex;gap:8px;margin-top:8px}
+  .two .out{min-height:46px;padding:8px 10px;font-size:15px;white-space:nowrap}
+  .two .out:first-child{flex:1.35}
+  .two .out:last-child{flex:1}
+  footer{padding-top:4px;padding-bottom:6px}
+  .langs{display:flex;align-items:center;margin-left:-8px}
+  .langs button{min-width:52px;min-height:44px;border:0;background:none;color:var(--mute);font-family:inherit;font-weight:600;font-size:14px;line-height:1;letter-spacing:.04em;cursor:pointer}
+  .langs button[aria-pressed="true"]{color:#fff;font-weight:800}
+  /* Остальные ссылки: в приложение. */
+  #copyview h1{font-size:25px;line-height:1.2;margin:0 0 8px;font-weight:800}
+  #copyview p{color:var(--soft)}
+  #copyview ol{margin:12px 0 18px;padding-left:22px;color:var(--soft)}
+  #copyview li{margin-bottom:6px}
+  #copyview .out{margin-top:10px}
+  .btn{display:block;width:100%;min-height:56px;border:0;border-radius:999px;padding:15px 18px;font-family:inherit;font-weight:800;font-size:17px;line-height:1.2;cursor:pointer;color:var(--on);background:linear-gradient(90deg,var(--f1),var(--f2),var(--f3));box-shadow:0 0 22px rgba(var(--light-rgb),.45)}
   .btn:disabled{opacity:.5;cursor:default}
-  .btn2{background:rgba(255,255,255,.03);color:var(--text);border:1px solid var(--line2);margin-top:10px}
-  .btn2:active{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.4)}
-  .big{min-height:76px;font-size:22px;letter-spacing:.02em}
-  .note{color:var(--muted);font-size:14px;margin-top:10px;min-height:1.5em}
-  .ok{color:var(--acc)}
-  .bad{color:var(--red)}
-  .warn{color:var(--amber)}
-  .badge{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-on);background:var(--acc);border-radius:999px;padding:3px 10px;margin-bottom:10px}
-  .gname{font-size:18px;color:var(--text);margin:0 0 4px}
-  .until{color:var(--soft);margin:0 0 14px}
-  .state{font-size:18px;font-weight:600;margin:14px 0 0;min-height:1.6em}
-  .state.ok::before{content:"✓ "}
-  .small{color:var(--muted);font-size:13px;margin:12px 0 0}
-  p.lang{color:var(--muted);font-size:14px}
-  header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .langs{display:flex;gap:6px}
-  .langs button{min-width:48px;min-height:40px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--soft);font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
-  .langs button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-on)}
+  #copyview .note{font-size:14px;margin-top:10px;min-height:1.5em}
+  #copyview .note.ok{color:#69f0ae}
+  #copyview .note.bad{color:#ffab91}
   #raw{position:absolute;left:-9999px;top:0;width:1px;height:1px}
 </style>
 </head>
-<body>
-<header><a href="/sos.html" aria-label="ZMK"><img src="/zmk-logo.svg" alt="ZMK" width="120" height="40"></a>
-<div class="langs" role="group" aria-label="Язык · Тіл · Language">
-  <button type="button" data-lang="ru">РУС</button><button type="button" data-lang="kk">ҚАЗ</button><button type="button" data-lang="en">ENG</button>
-</div></header>
+<body data-kind="gate" data-mode="idle">
+<header><a href="/sos.html" aria-label="ZMK"><img src="/zmk-logo.svg" alt="ZMK" width="90" height="30"></a>
+<span class="pill" id="gkind" hidden>Пропуск</span></header>
 <main>
-  <!-- Пропуск гостя / курьера -->
+  <!-- Пропуск гостя / курьера: одна большая кнопка, как на главной в приложении -->
   <section class="card" id="guest" hidden>
-    <span class="badge" id="gkind">Пропуск</span>
-    <h1 id="gtitle">Открыть ворота</h1>
-    <p class="gname" id="gname" hidden></p>
-    <p class="until" id="guntil"></p>
-    <ol id="gsteps">
-      <li id="gstep1">Подойдите к воротам и включите Bluetooth.</li>
-      <li id="gstep2">Нажмите «Открыть» и выберите в списке ворота ZMK.</li>
-    </ol>
-    <button class="btn big" id="gopen" type="button" disabled>Открыть</button>
-    <button class="btn btn2" id="gnet" type="button" hidden disabled>Открыть через интернет</button>
-    <p class="small" id="gnetnote" hidden>Через интернет ворота откроются, где бы вы ни были, — нажимайте, когда подъехали.</p>
-    <p class="state" id="gstate" role="status" aria-live="polite"></p>
-    <button class="btn btn2" id="gcopy" type="button" hidden>Скопировать ссылку</button>
-    <p class="small" id="gonce">Ссылка работает на одном телефоне — на том, где ворота откроют первый раз.</p>
+    <div class="who">
+      <span class="tile" id="gtile"></span>
+      <div>
+        <h1 id="gtitle">Ворота</h1>
+        <p id="guntil"></p>
+        <p id="gleft" hidden></p>
+      </div>
+    </div>
+    <div class="stage">
+      <button class="round" id="gopen" type="button" disabled>
+        <span class="ring"></span><span class="face"></span><span class="shine"></span>
+        <span class="lab"><span id="gicon" hidden></span><span id="glabel">ОТКРЫТЬ</span></span>
+      </button>
+      <p class="chip" id="gstate" role="status" aria-live="polite"></p>
+      <p class="route" id="groute"></p>
+    </div>
+    <button class="out" id="galt" type="button" hidden></button>
+    <button class="out" id="gcopy" type="button" hidden>Скопировать ссылку</button>
+    <p class="small" id="gonce">Ссылка сработает только на одном телефоне.</p>
+  </section>
+
+  <!-- Кому звонить: администратор объекта (из ссылки); его нет — тот, кто прислал -->
+  <section class="help" id="ghelp" hidden>
+    <p id="ghelptext"></p>
+    <div class="two" id="ghelpbtns" hidden>
+      <a class="out" id="gcall" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l1.6 4.4-2.3 1.5a11 11 0 0 0 5.8 5.8l1.5-2.3L20 15v4a1.6 1.6 0 0 1-1.7 1.6C10.6 20 4 13.4 3.4 5.7A1.6 1.6 0 0 1 5 4z"/></svg><span id="gcalltext"></span></a>
+      <a class="out" id="gwa" href="#" rel="noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.2 18.9z"/></svg><span>WhatsApp</span></a>
+    </div>
   </section>
 
   <!-- Остальные ссылки: в приложение -->
-  <section class="card" id="copyview">
+  <section class="card" id="copyview" style="flex:0 0 auto">
     <h1 id="ctitle">Ссылка ZMK</h1>
     <p id="lead">Эта ссылка открывается в приложении ZMK, а не в браузере.</p>
     <ol id="steps">
@@ -103,18 +178,20 @@
     </ol>
     <button class="btn" id="copy" type="button">Скопировать ссылку</button>
     <p class="note" id="msg" role="status" aria-live="polite"></p>
-    <a class="btn btn2" id="play" href="https://play.google.com/store/apps/details?id=kz.zmk.gate" rel="noreferrer">Нет приложения? ZMK в Google Play</a>
+    <a class="out" id="play" href="https://play.google.com/store/apps/details?id=kz.zmk.gate" rel="noreferrer">Нет приложения? ZMK в Google Play</a>
   </section>
-
-  <p class="lang"><span id="ask">Вопросы</span>: <a href="https://wa.me/77072669154" rel="noreferrer">WhatsApp +7 707 266 91 54</a></p>
   <textarea id="raw" aria-hidden="true" tabindex="-1" readonly></textarea>
 </main>
+<footer><div class="langs" role="group" aria-label="Язык · Тіл · Language">
+  <button type="button" data-lang="ru">РУС</button><button type="button" data-lang="kk">ҚАЗ</button><button type="button" data-lang="en">ENG</button>
+</div></footer>
 <!-- [24.12.2026] Страница — на трёх языках: язык телефона или кнопки РУС · ҚАЗ · ENG
      (z.js). В разметке — русский: он же для браузера без скриптов.
      [23.12.2026] ?v=… — номер выпуска: сайт держится в памяти браузера до 10 минут,
      новая страница не должна взять старый скрипт. Правка скриптов — новый номер. -->
 <script src="zmk-guest.js?v=20261223"></script>
-<script src="z-text.js?v=20261224"></script>
-<script src="z.js?v=20261225"></script>
+<script src="z-link.js?v=20261227"></script>
+<script src="z-text.js?v=20261227"></script>
+<script src="z.js?v=20261227"></script>
 </body>
 </html>

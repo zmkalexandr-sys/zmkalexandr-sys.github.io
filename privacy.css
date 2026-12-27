@@ -1,0 +1,13 @@
+/* Политика приложения ZMK (privacy.html). */
+ body{margin:0;background:#f7f8f7;color:#1c221c;font:16px/1.65 system-ui,Segoe UI,Roboto,sans-serif}
+ main{max-width:760px;margin:0 auto;padding:40px 20px 80px}
+ h1{font-size:26px;margin:0 0 6px}
+ .upd{color:#5d6b5d;font-size:14px;margin:0 0 28px}
+ h2{font-size:19px;margin:32px 0 8px}
+ ul{padding-left:22px}
+ li{margin:6px 0}
+ .box{background:#fff;border:1px solid #dfe5df;border-radius:10px;padding:16px 18px;margin:18px 0}
+ footer{margin-top:40px;color:#5d6b5d;font-size:14px}
+ .nav{margin:0 0 24px;font-size:14px}
+ .nav a{color:#2f6b3a}
+ hr{border:0;border-top:1px solid #dfe5df;margin:56px 0 40px}
