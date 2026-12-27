@@ -48,13 +48,16 @@
    * @param {{code:number, relay:number}} r
    * @param {string} ble Имя ворот в эфире (подсказка).
    * @param {string} [lang] 'ru', 'kk' или 'en'.
+   * @param {string} [kind] 'gate', 'door', 'gates' или 'switch' — что открывали.
    * @returns {{ok:boolean, text:string, retry:boolean}}
    */
-  function replyText(r, ble, lang = 'ru') {
+  function replyText(r, ble, lang = 'ru', kind = 'gate') {
     const T = (ru, kk, en) => (lang === 'kk' ? kk : lang === 'en' ? en : ru);
     const pick = ble ? T('«' + ble + '»', '«' + ble + '»', '“' + ble + '”') : T('нужные ворота', 'керекті қақпаны', 'the right gate');
     const say = (ok, retry, ru, kk, en) => ({ ok, retry, text: T(ru, kk, en) });
     if (r.code === R.OK) {
+      if (r.relay === RELAY.OK && kind === 'switch') return say(true, false, 'Готово.', 'Дайын.', 'Done.');
+      if (r.relay === RELAY.OK && kind === 'door') return say(true, false, 'Открыто. Входите.', 'Ашылды. Кіріңіз.', 'Open. Come in.');
       if (r.relay === RELAY.OK) return say(true, false, 'Открыто. Проезжайте.', 'Ашылды. Өтіңіз.', 'Open. You can go through.');
       if (r.relay === RELAY.BUSY) {
         return say(true, true, 'Ворота уже открыты или ещё закрываются. Подождите и нажмите снова.',
@@ -71,9 +74,9 @@
           'Қақпа қазір интернет арқылы ашылмайды. Қақпа жанында ашыңыз (Android, Bluetooth) немесе тұрғыннан сұраңыз.',
           'The gate does not open over the internet now. Open it at the gate (Android, Bluetooth) or ask the resident.');
       case R.BOUND:
-        return say(false, false, 'Эту ссылку уже открыли на другом телефоне. Пересланная ссылка не работает — попросите новую у того, кто её прислал.',
-          'Бұл сілтеме басқа телефонда ашылған. Қайта жіберілген сілтеме жұмыс істемейді — жіберген адамнан жаңасын сұраңыз.',
-          'This link was already opened on another phone. A forwarded link does not work — ask the sender for a new one.');
+        return say(false, false, 'Эту ссылку уже открыли на другом телефоне или в другом браузере. Пересланная ссылка не работает — попросите новую у того, кто её прислал.',
+          'Бұл сілтеме басқа телефонда немесе басқа браузерде ашылған. Қайта жіберілген сілтеме жұмыс істемейді — жіберген адамнан жаңасын сұраңыз.',
+          'This link was already opened on another phone or in another browser. A forwarded link does not work — ask the sender for a new one.');
       case R.NOT_YET:
         return say(false, false, 'Пропуск ещё не начал действовать по часам ворот.', 'Қақпа сағаты бойынша рұқсатнама әлі күшіне енген жоқ.',
           'The pass is not valid yet by the gate clock.');
