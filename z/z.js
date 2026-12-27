@@ -5,6 +5,12 @@
  * Chrome на Android (обмен — zmk-guest.js). Остальное — «Скопировать ссылку»
  * для приложения ZMK.
  *
+ * [ВАЖНО, 27.12.2026, РЕШЕНИЕ ВЛАДЕЛЬЦА] Экран гостя — как главная кнопка
+ * приложения: одна круглая кнопка. Жилец разрешил через интернет — она
+ * открывает через интернет (без списка устройств и на iPhone), а Bluetooth —
+ * запасной кнопкой ниже; не разрешил — она открывает по Bluetooth. Телефон для
+ * связи — администратора объекта, из ссылки; номера ZMK на странице нет.
+ *
  * Ключ телефона гостя создаётся при первом заходе и хранится в IndexedDB
  * (неизвлекаемый CryptoKey). Хранилище не работает (инкогнито, запрет) —
  * кнопка не включается: иначе первое открытие «сожгло» бы ссылку ключом,
@@ -60,38 +66,71 @@
     }
     const put = (id, text) => { $(id).textContent = text; };
     document.title = T('Ссылка ZMK', 'ZMK сілтемесі', 'ZMK link');
-    // Заголовок и шаг 2 — общие; у целой ссылки их уточнит guestMain.
     put('gkind', T('Пропуск', 'Рұқсатнама', 'Pass'));
-    put('gtitle', T('Открыть ворота', 'Қақпаны ашу', 'Open the gate'));
-    put('gstep2', T('Нажмите «Открыть» и выберите в списке ворота ZMK.', '«Ашу» батырмасын басып, тізімнен ZMK қақпасын таңдаңыз.',
-      'Tap “Open” and choose the ZMK gate in the list.'));
+    put('gtitle', T('Ворота', 'Қақпа', 'Gate')); // название из ссылки поставит guestMain
+    put('gcopy', T('Скопировать ссылку', 'Сілтемені көшіру', 'Copy the link'));
+    put('gonce', T('Ссылка сработает только на одном телефоне.', 'Сілтеме тек бір телефонда жұмыс істейді.', 'The link works on one phone only.'));
     put('cstep2', T('Откройте приложение ZMK → «Добавить устройство» → «Есть ссылка ZMK» → «Вставить».',
       'ZMK қолданбасын ашыңыз → «Құрылғы қосу» → «ZMK сілтемесі бар» → «Қою».',
       'Open the ZMK app → “Add a device” → “I have a ZMK link” → “Paste”.'));
-    put('gstep1', T('Подойдите к воротам и включите Bluetooth.', 'Қақпаға жақындап, Bluetooth қосыңыз.', 'Come to the gate and turn on Bluetooth.'));
-    put('gopen', T('Открыть', 'Ашу', 'Open'));
-    put('gnet', T('Открыть через интернет', 'Интернет арқылы ашу', 'Open over the internet'));
-    put('gnetnote', T('Через интернет ворота откроются, где бы вы ни были, — нажимайте, когда подъехали.',
-      'Интернет арқылы қақпа қай жерде болсаңыз да ашылады — жақындағанда басыңыз.',
-      'Over the internet the gate opens wherever you are — tap when you have arrived.'));
-    put('gcopy', T('Скопировать ссылку', 'Сілтемені көшіру', 'Copy the link'));
-    put('gonce', T('Ссылка работает на одном телефоне — на том, где ворота откроют первый раз.',
-      'Сілтеме бір телефонда ғана жұмыс істейді — қақпа алғаш ашылған телефонда.',
-      'The link works on one phone only — the one that opens the gate first.'));
     put('ctitle', T('Ссылка ZMK', 'ZMK сілтемесі', 'ZMK link'));
     put('lead', T('Эта ссылка открывается в приложении ZMK, а не в браузере.', 'Бұл сілтеме браузерде емес, ZMK қолданбасында ашылады.',
       'This link opens in the ZMK app, not in the browser.'));
     put('cstep1', T('Нажмите «Скопировать ссылку».', '«Сілтемені көшіру» батырмасын басыңыз.', 'Tap “Copy the link”.'));
     put('copy', T('Скопировать ссылку', 'Сілтемені көшіру', 'Copy the link'));
     put('play', T('Нет приложения? ZMK в Google Play', 'Қолданба жоқ па? ZMK — Google Play-де', 'No app? ZMK on Google Play'));
-    put('ask', T('Вопросы', 'Сұрақтар', 'Questions'));
   }
 
-  /** Текст и вид строки состояния. @param {string} cls '', 'ok', 'bad', 'warn' */
+  // ── Экран гостя: кнопка и её состояния ──────────────────────────────────
+  /** Значки — те же линии, что у приложения (ZmkGlyph, zmk_look.dart), в квадрате 24×24. */
+  const GLYPH = {
+    gate: '<g transform="translate(0 -1.25)"><path d="M3.5 20.5v-12A1.5 1.5 0 0 1 5 7h2.5A1.5 1.5 0 0 1 9 8.5v12M2 20.5h8.5M9 9.1h11.1a1.4 1.4 0 0 1 0 2.8H9M13 9.1l-1.15 2.8M17 9.1l-1.15 2.8"/><circle cx="6.25" cy="10.5" r="1"/></g>',
+    door: '<rect x="5" y="2" width="14" height="20" rx="1.5"/><circle cx="15.3" cy="12.4" r=".9" fill="currentColor"/>',
+    gates: '<path d="M3.5 21V5M20.5 21V5M2.5 5h2M19.5 5h2M2 21h20M3.5 8.5q8.5 4 17 0M3.5 18.5h17M12 10.5v8M7.25 9.9v8.6M16.75 9.9v8.6"/>',
+    switch: '<path d="M9 16.2C9 14.4 5.5 12.8 5.5 9.3a6.5 6.5 0 0 1 13 0c0 3.5-3.5 5.1-3.5 6.9zM9.2 19h5.6M10.2 21.6h3.6"/>',
+    check: '<path stroke-width="3" d="M4 12.5 9.5 18 20 6"/>',
+    net: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18"/>',
+    ble: '<path d="M7 8l10 8-5 4V4l5 4L7 16"/>',
+  };
+  /** Вид устройства из ссылки (0…3) → цвет, значок, слова. */
+  const KINDS = ['gate', 'door', 'gates', 'switch'];
+  let kind = 'gate';
+
+  /** Значок в элемент. Рисунки — только из [GLYPH], данных ссылки в них нет. */
+  function glyph(el, name) {
+    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + GLYPH[name] + '</svg>';
+    el.hidden = false;
+  }
+
+  /** Надпись кнопки в покое — как в приложении. */
+  const idleLabel = () => (kind === 'switch' ? T('ВКЛ / ВЫКЛ', 'ҚОСУ / ӨШІРУ', 'ON / OFF') : T('ОТКРЫТЬ', 'АШУ', 'OPEN'));
+
+  /**
+   * Состояние кнопки: 'idle' — ждёт, 'work' — идёт обмен, 'done' — открыто,
+   * 'fail' — отказ, 'off' — из этого браузера не открыть.
+   * @param {string} m @param {string} [label] Надпись; нет — обычная.
+   */
+  function mode(m, label) {
+    document.body.dataset.mode = m;
+    $('glabel').textContent = label || idleLabel();
+    const icon = $('gicon');
+    if (m === 'done') glyph(icon, 'check');
+    else if (kind === 'switch' && m !== 'work') glyph(icon, 'switch');
+    else icon.hidden = true;
+  }
+
+  /** Текст и вид строки под кнопкой. @param {string} [cls] '', 'ok', 'bad', 'warn', 'work' */
   function state(text, cls) {
     const s = $('gstate');
-    s.className = 'state' + (cls ? ' ' + cls : '');
+    s.className = 'chip' + (cls ? ' ' + cls : '');
     s.textContent = text;
+    s.hidden = !text;
+  }
+
+  /** Отказ: оранжевая кнопка и причина словами. */
+  function fail(text) {
+    mode('fail');
+    state(text, 'bad');
   }
 
   // ── Копирование ссылки (общая часть) ────────────────────────────────────
@@ -205,12 +244,13 @@
   /**
    * Ключ этого телефона для пропуска: есть — тот же, нет — новый (и сразу в
    * хранилище, с чтением обратно: ключ, который не сохранился, не годится).
-   * @returns {Promise<{privateKey: CryptoKey, pub: Uint8Array, bound: boolean}>}
+   * @returns {Promise<{privateKey: CryptoKey, pub: Uint8Array, bound: boolean, used: number}>}
    */
   async function keyFor(db, id, notAfter) {
     const old = await dbDo(db, 'readonly', (s) => s.get(id));
     if (old && old.privateKey && old.pub instanceof Uint8Array && old.pub.length === G.C.PUB_LEN) {
-      return { privateKey: old.privateKey, pub: old.pub, bound: !!old.bound };
+      return { privateKey: old.privateKey, pub: old.pub, bound: !!old.bound,
+        used: Number.isInteger(old.used) && old.used > 0 ? old.used : 0 };
     }
     const k = await G.newKey(crypto.subtle);
     const rec = { privateKey: k.privateKey, publicKey: k.publicKey, pub: k.pub, bound: false, notAfter,
@@ -218,15 +258,21 @@
     await dbDo(db, 'readwrite', (s) => s.put(rec, id));
     const back = await dbDo(db, 'readonly', (s) => s.get(id));
     if (!back || !back.privateKey || !G.equal(back.pub, k.pub)) throw new Error('ключ не сохранился');
-    return { privateKey: k.privateKey, pub: k.pub, bound: false };
+    return { privateKey: k.privateKey, pub: k.pub, bound: false, used: 0 };
   }
 
-  /** Пометка «привязан к этому телефону» — только для надписи. */
-  async function markBound(db, id) {
+  /**
+   * Плата приняла пропуск: он привязан к этому телефону, и открытий стало на
+   * одно меньше. Только для надписей — решает и считает плата.
+   * @returns {Promise<number>} Сколько раз открывали с этого телефона.
+   */
+  async function noteUse(db, id) {
     const v = await dbDo(db, 'readonly', (s) => s.get(id));
-    if (!v || v.bound) return;
+    if (!v) return 0;
     v.bound = true;
+    v.used = (Number.isInteger(v.used) && v.used > 0 ? v.used : 0) + 1;
     await dbDo(db, 'readwrite', (s) => s.put(v, id));
+    return v.used;
   }
 
   // ── Почему не открыть из этого браузера ─────────────────────────────────
@@ -324,11 +370,34 @@
   }
 
   // ── Пропуск гостя ───────────────────────────────────────────────────────
+  const DONE_MS = 5000; // «Открыто» на кнопке; нажатие за это время сожгло бы ещё одно открытие
+
+  /** Кому звонить, если не открывается: администратор объекта; его номера в ссылке нет — тот, кто прислал. */
+  function helpBlock(digits) {
+    const box = $('ghelptext');
+    box.textContent = '';
+    if (digits) {
+      const m = /^7([0-9]{3})([0-9]{3})([0-9]{2})([0-9]{2})$/.exec(digits);
+      box.textContent = T('Не открывается? Позвоните администратору', 'Ашылмай ма? Әкімшіге қоңырау шалыңыз', 'Not opening? Call the administrator');
+      $('gcalltext').textContent = m ? '+7 ' + m.slice(1).join(' ') : '+' + digits;
+      $('gcall').href = 'tel:+' + digits;
+      $('gwa').href = 'https://wa.me/' + digits;
+      $('ghelpbtns').hidden = false;
+    } else {
+      box.textContent = T('Не открывается? Напишите тому, кто прислал ссылку.', 'Ашылмай ма? Сілтемені жіберген адамға жазыңыз.',
+        'Not opening? Message the person who sent the link.');
+    }
+    $('ghelp').hidden = false;
+  }
+
   /** @param {Uint8Array} payload Байты ссылки после «#g». */
   async function guestMain(payload) {
     $('copyview').hidden = true;
     $('guest').hidden = false;
     const btn = $('gopen');
+    const alt = $('galt');
+    glyph($('gtile'), kind);
+    mode('off');
     if (!window.isSecureContext || !window.crypto || !crypto.subtle) {
       state(T('Откройте ссылку по https:// в Google Chrome.', 'Сілтемені Google Chrome-да https:// арқылы ашыңыз.', 'Open the link over https:// in Google Chrome.'), 'bad');
       return;
@@ -342,28 +411,43 @@
         'The link is damaged — ask for it to be sent again in full.'), 'bad');
       return;
     }
+    kind = KINDS[link.kind] || 'gate';
+    document.body.dataset.kind = kind;
+    glyph($('gtile'), kind);
+    mode('off');
     const courier = link.g.type === G.C.TYPE_COURIER;
+    const title = courier ? T('Пропуск курьера', 'Курьер рұқсатнамасы', 'Courier pass') : T('Пропуск гостя', 'Қонақ рұқсатнамасы', 'Guest pass');
     $('gkind').textContent = courier ? T('Курьер', 'Курьер', 'Courier') : T('Гость', 'Қонақ', 'Guest');
-    $('gtitle').textContent = courier ? T('Пропуск курьера', 'Курьер рұқсатнамасы', 'Courier pass') : T('Пропуск гостя', 'Қонақ рұқсатнамасы', 'Guest pass');
-    if (link.label) {
-      $('gname').textContent = link.label;
-      $('gname').hidden = false;
-    }
-    $('gstep2').textContent = T('Нажмите «Открыть» и выберите в списке ' + pickName(link.ble) + '.', '«Ашу» батырмасын басып, тізімнен ' + pickName(link.ble) + ' таңдаңыз.',
-      'Tap “Open” and choose ' + pickName(link.ble) + ' in the list.');
+    $('gkind').hidden = false;
+    $('gtitle').textContent = link.label || title;
+    document.title = title + (link.label ? ' · ' + link.label : '');
     const till = X.gateTimeText(link.g.notAfter, LANG);
-    $('guntil').textContent = T('Действует до ' + till, 'Жарамды: ' + till + ' дейін', 'Valid until ' + till) +
-      (link.g.maxUses ? T(' · открытий: ', ' · ашу саны: ', ' · openings: ') + link.g.maxUses : '');
+    $('guntil').textContent = T('Пропуск до ' + till, 'Жарамды: ' + till + ' дейін', 'Pass valid until ' + till);
+    helpBlock(link.help);
+    /** Сколько открытий осталось — по счёту этого телефона (решает плата). */
+    const left = (used) => {
+      if (!link.g.maxUses) return;
+      $('gleft').textContent = T('Осталось открытий: ', 'Қалған ашу саны: ', 'Openings left: ') + Math.max(0, link.g.maxUses - used);
+      $('gleft').hidden = false;
+    };
+    left(0);
     const late = G.phoneGateNow() > link.g.notAfter + 300;
 
     // [ВАЖНО, 14.12.2026, MAX-r8, РЕШЕНИЕ ВЛАДЕЛЬЦА] Жилец разрешил через
-    // интернет — кнопка «Открыть через интернет» (и на iPhone). Нет — как было:
-    // только Bluetooth в Chrome на Android.
+    // интернет — открывается с любого телефона. Нет — только Bluetooth в Chrome
+    // на Android.
     const remote = G.remoteAllowed(link.g);
     const why = whyNoBluetooth();
+    const route = $('groute');
+    /** Какой связью открывает большая кнопка. */
+    const showRoute = (net) => {
+      const i = document.createElement('span');
+      glyph(i, net ? 'net' : 'ble');
+      i.style.display = 'contents';
+      route.replaceChildren(i, net ? T('Через интернет', 'Интернет арқылы', 'Over the internet') : T('По Bluetooth', 'Bluetooth арқылы', 'Over Bluetooth'));
+    };
     if (why !== null && !remote) {
       state(why, 'warn');
-      $('gopen').hidden = true;
       $('gcopy').hidden = false;
       $('gcopy').addEventListener('click', () =>
         copyLink((ok) => state(ok
@@ -372,6 +456,7 @@
             'Could not copy — press and hold the address in the browser bar.'), ok ? 'ok' : 'bad')));
       return;
     }
+    showRoute(remote);
 
     const id = G.hex(link.g.issuer) + ':' + link.g.serial;
     let db;
@@ -395,66 +480,97 @@
     }
     const boundText = T('Пропуск привязан к этому телефону.', 'Рұқсатнама осы телефонға байланған.', 'The pass is bound to this phone.');
     if (key.bound) $('gonce').textContent = boundText;
-    state(late ? T('Срок пропуска, похоже, закончился — можно попробовать.', 'Рұқсатнама мерзімі біткен сияқты — көріп көруге болады.',
-      'The pass seems to have expired — you can still try.') : '', late ? 'warn' : '');
+    left(key.used);
 
-    const net = $('gnet');
+    /** Что сказать, пока ничего не нажали. */
+    const ready = () => (remote
+      ? (kind === 'switch'
+        ? T('Нажмите, чтобы переключить', 'Ауыстыру үшін басыңыз', 'Tap to switch')
+        : kind === 'door'
+          ? T('Нажмите, когда будете у двери', 'Есік жанында болғанда басыңыз', 'Tap when you are at the door')
+          : T('Нажмите, когда подъехали', 'Жақындағанда басыңыз', 'Tap when you have arrived'))
+      : T('Включите Bluetooth, нажмите и выберите ' + pickName(link.ble), 'Bluetooth қосып, батырманы басыңыз да, ' + pickName(link.ble) + ' таңдаңыз',
+        'Turn on Bluetooth, tap and choose ' + pickName(link.ble)));
+    mode('idle');
+    if (late) {
+      state(T('Срок пропуска, похоже, закончился — можно попробовать.', 'Рұқсатнама мерзімі біткен сияқты — көріп көруге болады.',
+        'The pass seems to have expired — you can still try.'), 'warn');
+    } else {
+      state(ready());
+    }
+
     let busy = false;
     /** Обе кнопки — недоступны, пока идёт обмен. */
     function lock(on) {
       busy = on;
       btn.disabled = on;
-      net.disabled = on;
+      alt.disabled = on;
     }
+    const step = (label, text) => {
+      mode('work', label);
+      state(text, 'work');
+    };
     /** Итог платы — на экран; принят — ссылка привязана к этому телефону. */
     async function done(r) {
-      const t = X.replyText(r, link.ble, LANG);
-      state(t.text, t.ok ? 'ok' : 'bad');
+      const t = X.replyText(r, link.ble, LANG, kind);
       if (r.code === G.R.OK) {
-        await markBound(db, id);
-        $('gonce').textContent = boundText;
-      }
-    }
-
-    if (remote) {
-      net.hidden = false;
-      $('gnetnote').hidden = false;
-      if (why !== null) {
-        // Bluetooth недоступен (iPhone и др.) — только через интернет, главной кнопкой.
-        btn.hidden = true;
-        $('gsteps').hidden = true;
-        net.className = 'btn big';
-      }
-      net.disabled = false;
-      net.addEventListener('click', async () => {
-        if (busy) return;
-        lock(true);
-        const ch = new G.RelayChannel(link.g.group, G.singleGate(link.g.gates));
+        // Счёт — до паузы: закроют страницу — он уже записан. Сбой записи
+        // открытому шлагбауму не мешает.
         try {
-          state(T('Открываю через интернет…', 'Интернет арқылы ашып жатырмын…', 'Opening over the internet…'));
-          await done(await G.openWithLink(ch, link, key, crypto.subtle));
+          left(await noteUse(db, id));
         } catch (e) {
-          console.warn('[ZMK] через интернет:', e && e.code, e && e.message);
-          state(errorText(e, link.ble), 'bad');
-        } finally {
-          await ch.close();
-          lock(false);
+          console.warn('[ZMK] счёт открытий не записан:', e && e.message);
         }
-      });
+        $('gonce').textContent = boundText;
+      } else if (r.code === G.R.USES) {
+        left(link.g.maxUses);
+      }
+      if (!t.ok) {
+        fail(t.text);
+        return;
+      }
+      if (r.relay !== G.RELAY.OK) { // уже открыто или закрывается — не отказ, но и не «открыто»
+        mode('idle');
+        state(t.text, 'warn');
+        return;
+      }
+      alt.classList.remove('hot');
+      mode('done', kind === 'switch' ? T('ГОТОВО', 'ДАЙЫН', 'DONE') : T('ОТКРЫТО', 'АШЫЛДЫ', 'OPEN'));
+      state(t.text, 'ok');
+      if (typeof navigator.vibrate === 'function') navigator.vibrate(60);
+      await new Promise((ok) => { setTimeout(ok, DONE_MS); });
+      const now = new Date();
+      now.setTime(now.getTime() - DONE_MS);
+      const at = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      mode('idle');
+      state(kind === 'switch' ? T('Сработало в ' + at, at + ' орындалды', 'Done at ' + at) : T('Открыто в ' + at, at + ' ашылды', 'Opened at ' + at));
     }
-    if (why !== null) return;
-    btn.disabled = false;
 
-    btn.addEventListener('click', async () => {
-      if (busy) return;
-      lock(true);
+    /** Через интернет: любой телефон, без списка устройств. */
+    async function byNet() {
+      const ch = new G.RelayChannel(link.g.group, G.singleGate(link.g.gates));
+      try {
+        step(T('СВЯЗЬ', 'БАЙЛАНЫС', 'CONNECTING'), T('Открываю через интернет…', 'Интернет арқылы ашып жатырмын…', 'Opening over the internet…'));
+        await done(await G.openWithLink(ch, link, key, crypto.subtle));
+      } catch (e) {
+        console.warn('[ZMK] через интернет:', e && e.code, e && e.message);
+        fail(errorText(e, link.ble));
+      } finally {
+        await ch.close();
+      }
+      // Через интернет не вышло, а рядом можно — показать, чем ещё открыть.
+      alt.classList.toggle('hot', !alt.hidden && document.body.dataset.mode === 'fail');
+    }
+
+    /** По Bluetooth: Chrome на Android, у самых ворот. */
+    async function byBluetooth() {
       let device = null;
       try {
-        state(T('Выберите ворота в списке…', 'Тізімнен қақпаны таңдаңыз…', 'Choose the gate in the list…'));
+        step(T('ВЫБОР', 'ТАҢДАУ', 'CHOOSE'), T('Выберите в списке ' + pickName(link.ble), 'Тізімнен ' + pickName(link.ble) + ' таңдаңыз', 'Choose ' + pickName(link.ble) + ' in the list'));
         // Первым делом — список устройств: браузер требует, чтобы это было
         // прямо от нажатия, без ожиданий перед ним.
         device = await navigator.bluetooth.requestDevice({ filters: [{ services: [G.C.SVC_UUID] }] });
-        state(T('Подключаюсь…', 'Қосылып жатырмын…', 'Connecting…'));
+        step(T('СВЯЗЬ', 'БАЙЛАНЫС', 'CONNECTING'), T('Подключаюсь…', 'Қосылып жатырмын…', 'Connecting…'));
         const server = await device.gatt.connect();
         const svc = await server.getPrimaryService(G.C.SVC_UUID);
         const chr = await svc.getCharacteristic(G.C.CHR_PASS_UUID);
@@ -464,16 +580,38 @@
           ch.onNotify(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
         });
         await chr.startNotifications();
-        state(T('Проверяю пропуск…', 'Рұқсатнаманы тексеріп жатырмын…', 'Checking the pass…'));
-        await done(await G.openWithLink(ch, link, key, crypto.subtle));
+        step(T('ОТКРЫВАЮ', 'АШЫЛУДА', 'OPENING'), T('Проверяю пропуск…', 'Рұқсатнаманы тексеріп жатырмын…', 'Checking the pass…'));
+        const r = await G.openWithLink(ch, link, key, crypto.subtle);
+        if (device.gatt.connected) device.gatt.disconnect(); // ворота снова видны другим
+        await done(r);
       } catch (e) {
         console.warn('[ZMK] открыть:', e && (e.code || e.name), e && e.message);
-        state(errorText(e, link.ble), 'bad');
+        fail(errorText(e, link.ble));
       } finally {
-        if (device && device.gatt && device.gatt.connected) device.gatt.disconnect(); // ворота снова видны другим
+        if (device && device.gatt && device.gatt.connected) device.gatt.disconnect();
+      }
+    }
+
+    /** Одно нажатие — один разговор с воротами. */
+    const press = (how) => async () => {
+      if (busy) return;
+      lock(true);
+      try {
+        await how();
+      } finally {
         lock(false);
       }
-    });
+    };
+    btn.addEventListener('click', press(remote ? byNet : byBluetooth));
+    if (remote && why === null) {
+      const i = document.createElement('span');
+      glyph(i, 'ble');
+      i.style.display = 'contents';
+      alt.replaceChildren(i, T('Рядом — по Bluetooth', 'Жанында — Bluetooth арқылы', 'Nearby — over Bluetooth'));
+      alt.hidden = false;
+      alt.addEventListener('click', press(byBluetooth));
+    }
+    lock(false);
   }
 
   /** Скрипты страницы не догрузились (слабая связь у ворот) — сказать и дать обновить. */
@@ -496,6 +634,7 @@
   if (frag !== null && frag.letter === 'g') {
     guestMain(frag.payload).catch((e) => {
       console.error('[ZMK] страница гостя:', e);
+      mode('off');
       state(T('Сбой страницы. Обновите её.', 'Бет қатесі. Оны жаңартыңыз.', 'Page error. Reload it.'), 'bad');
     });
   } else {
