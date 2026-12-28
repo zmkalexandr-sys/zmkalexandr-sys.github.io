@@ -47,7 +47,9 @@
   }
 
   $('copy').addEventListener('click', function () {
-    var text = location.origin + '/d/' + location.hash;
+    // [28.12.2026] Копируем всегда прежний адрес, и на zmk.aimag.app тоже: его
+    // понимают все версии приложения, и ссылки «дома» пока выдаются только на нём.
+    var text = 'https://zmkalexandr-sys.github.io/d/' + location.hash;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () { copied(true); }, function () { copied(byHand(text)); });
     } else {
