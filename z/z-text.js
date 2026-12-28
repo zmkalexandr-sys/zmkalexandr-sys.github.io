@@ -128,6 +128,11 @@
       case R.NOSTORE:
         return say(false, true, 'Сбой памяти ворот. Нажмите снова; не выйдет — сообщите жильцу.', 'Қақпа жадының ақауы. Қайта басыңыз; болмаса — тұрғынға хабарлаңыз.',
           'Gate memory error. Tap again; if it fails, tell the resident.');
+      // [28 дек. 2026, MAX-r12] Плату отключила служба ZMK (0x59): причина — дело дома.
+      case 0x59:
+        return say(false, false, 'Устройство отключено обслуживающей компанией. Сообщите жильцу.',
+          'Құрылғыны қызмет көрсетуші компания өшірген. Тұрғынға хабарлаңыз.',
+          'This device has been switched off by the service company. Tell the resident.');
       default:
         return say(false, false, 'Ворота отказали (код 0x' + r.code.toString(16) + '). Сообщите жильцу.', 'Қақпа бас тартты (код 0x' + r.code.toString(16) + '). Тұрғынға хабарлаңыз.',
           'The gate refused (code 0x' + r.code.toString(16) + '). Tell the resident.');
