@@ -20,7 +20,7 @@
 
 <section id="kk" lang="kk">
 <h1>ZMK қолданбасының құпиялылық саясаты</h1>
-<p class="upd">2026 жылғы 27 желтоқсандағы редакция</p>
+<p class="upd">2027 жылғы 2 қаңтардағы редакция</p>
 
 <div class="box"><b>Қысқаша: қолданба сіз туралы деректерді жинамайды. Интернетке ол тек сіздің әрекетіңізбен (ашу, басқару, үйге кіру, рұқсатнамаға өтінім беру, қонаққа сілтеме жіберу) және сілтемеңізге немесе өтініміңізге жауап күткенде ғана шығады.</b>
 Онда тіркелгілер, аналитика және жарнама жоқ.</div>
@@ -35,6 +35,7 @@
 <li><b>Таңдалған интерфейс тілі</b> — орыс, қазақ немесе ағылшын, егер оны қолмен ауыстырған болсаңыз.
 <li><b>Таймер кестесі</b> — тек иесінің телефонында, егер ол кестені контроллерге жазған болса. Оны қайта көрсету және контроллермен салыстыру үшін керек. «Үзілістегі» кезеңдер тек телефонда сақталады.
 <li><b>Рұқсатнама</b> — егер ТК әкімшісі оны сізге берген болса: рұқсатнама нөмірі, қақпалары және мерзімі. Оған қоса — телефон кілті: ол телефонның қорғалған чипінде жасалады және одан шықпайды, қолданба тек ашық кілт пен қолтаңбаларды алады.
+<li><b>Қызметтік рұқсатнама</b> — тек шұғыл қызметтерде (жедел жәрдем, өрт сөндірушілер, полиция және басқалар): қызмет, өзіңіз жазған атау (подстанция, бригада, көлік), рұқсатнаманың нөмірі мен мерзімі. Оған — телефонның қорғалған чипіндегі жеке кілт: ол телефоннан шықпайды. Өтінімді (ашық кілт, қызмет, атау) ZMK иесіне мессенджер арқылы өзіңіз жібересіз, рұқсатнама да солай келеді. ZMK иесінің компьютері берілген қызметтік рұқсатнамалардың тізімін сақтайды: нөмірі, қызметі, атауы, мерзімі және ашық кілттің ізі. Қосымшада рұқсатнаманы өшірсеңіз, ол телефоннан жойылады.
 <li><b>Үйге кіру</b> — егер сіз үй кодымен, жеке сілтемемен немесе QR парағымен кірген болсаңыз: пәтер нөмірі, телефон атауы (алғашында бұл — модель атауы, оны өзгертуге болады) және сіз кірген сілтеме. Қолданба оларды телефонның ашық кілтімен бірге қақпа контроллеріне береді; пәтер мен атау шифрланған, ZMK сервері оларды оқи алмайды. Контроллер кірген телефондардың тізімін — пәтер, атау, кірген күні, ашық кілт — сақтайды, осылайша үй әкімшісі кімде рұқсат бар екенін көріп, оны ажырата алады. Әкімші бұл тізімді тазалай алады.
 <li><b>Менің сілтемелерім</b> — сіз курьерлер мен қонақтарға берген сілтемелер, тек телефонда: сілтемені қайта жіберу немесе тоқтату үшін. Әрқайсысы мерзімі біткенде өшіріледі. Сілтемені тоқтатқанда қолданба қақпа контроллеріне (Bluetooth арқылы немесе ZMK сервері арқылы) қонақтың рұқсатнамасын, сіздің рұқсатнамаңызды және телефон кілтімен жасалған қолтаңбаны жібереді; контроллер тоқтатуды сілтеме мерзімінің соңына дейін есте сақтайды. Сервер хабарды тек жеткізеді және сақтамайды.
 <li><b>Курьерлер мен қонақтарға берілген сілтемелер саны</b> — соңғы тәулікте сілтемелердің берілген уақыты, тек телефонда: қақпаның тәуліктік шегі таусылғанын ескерту үшін. Тәуліктен ескі жазбалар сілтемені келесі рет бергенде өшіріледі.
@@ -58,6 +59,8 @@
 <p><b>Курьерге немесе қонаққа интернет арқылы сілтеме.</b> Егер сілтеме бергенде «Интернет арқылы да» параметрін таңдасаңыз, ZMK сайтындағы сілтеме беті ZMK серверіне Bluetooth арқылы жіберетіннің өзін жібереді: курьердің немесе қонақтың рұқсатнамасы, сіздің рұқсатнамаңыз (нөмірі, қақпалары, мерзімі, телефоныңыздың ашық кілті), курьер телефонының ашық кілті мен қолтаңбасы. Сервер мұны қақпа контроллеріне тек жеткізеді және сақтамайды; шешімді контроллер қабылдайды. Сілтеме бір телефонда ғана жұмыс істейді — алғаш ашылған телефонда.
 <p><b>Курьерге немесе қонаққа қысқа сілтеме.</b> Сілтеме қысқа болуы үшін қолданба ондағы рұқсатнаманы ZMK серверіне шифрланған күйде қояды. Кілт тек сілтеменің өзінде, сондықтан сервер рұқсатнаманы оқи алмайды. Сілтеме мерзімі біткен соң жазба көп ұзамай өшіріледі.
 <p><b>Интернет арқылы басқару.</b> Егер иесі оны контроллерде қосып, иесінің экранында «Интернет» таңдаса, қолданба сол жолмен контроллерге оның командаларын береді: баптаулар, жаңа кодтар, кесте, Wi-Fi желісі. Жаңа кодтар мен Wi-Fi құпиясөзі шифрланып жіберіледі, сервер оларды оқи алмайды; мастер-кодтың өзі берілмейді — тек онымен жасалған қолтаңба. Контроллер нөмірін (12 таңба) қолданба контроллерді серверде табу үшін телефонда сақтайды.
+<p><b>Шлагбаумдағы қызметтік рұқсатнама.</b> Тек Bluetooth арқылы, интернет арқылы жұмыс істемейді. Қосымша контроллерге рұқсатнаманы, телефон уақытын және телефон кілтімен қойылған қолтаңбаны береді. Контроллер өз журналына ашылуды немесе бас тартуды жазады: рұқсатнама нөмірі, қызмет, телефон кілтінің белгісі және уақыт.
+<p><b>Контроллер паспорты.</b> ZMK контроллері сіздің қосымшаңызсыз, өзі ZMK сервері арқылы паспорт сұрайды — бұл оның нағыз ZMK тақтасы екенін растайтын құжат; оны ZMK иесі береді. Сервер контроллер нөмірін, оның ашық кілтін, атауын және паспортын сақтайды. Онда тұрғындардың және олардың телефондарының деректері жоқ.
 
 <h2>Қолданба нені ІСТЕМЕЙДІ</h2>
 <ul>
@@ -91,7 +94,7 @@
 
 <section id="ru" lang="ru">
 <h1>Политика конфиденциальности приложения ZMK</h1>
-<p class="upd">Редакция от 27 декабря 2026 года</p>
+<p class="upd">Редакция от 2 января 2027 года</p>
 
 <div class="box"><b>Коротко: приложение не собирает данных о вас. В интернет оно обращается только по вашему действию (открыть, управлять, войти в дом, подать заявку на пропуск, отправить ссылку гостю) и пока ждёт ответ на вашу ссылку или заявку.</b>
 У него нет учётных записей, аналитики и рекламы.</div>
@@ -106,6 +109,7 @@
 <li><b>Выбранный язык интерфейса</b> — русский, казахский или английский, если вы переключали его вручную.
 <li><b>Расписание таймера</b> — только на телефоне владельца, если он записывал расписание в контроллер. Нужно, чтобы показать его снова и сверить с контроллером. Периоды «на паузе» хранятся только в телефоне.
 <li><b>Пропуск</b> — если админ ЖК выдал его вам: номер пропуска, ворота и срок. К нему — ключ телефона: он создаётся в защищённом чипе телефона и не покидает его, приложение получает только открытый ключ и подписи.
+<li><b>Служебный пропуск</b> — только у экстренных служб (скорая, пожарные, полиция и другие): служба, подпись, которую вы вписали сами (подстанция, бригада, машина), номер и срок пропуска. К нему — свой ключ телефона в защищённом чипе: он не покидает телефон. Заявку (открытый ключ, служба, подпись) вы сами отправляете владельцу ZMK в мессенджере, пропуск приходит так же. Компьютер владельца ZMK хранит список выданных служебных пропусков: номер, службу, подпись, срок и отпечаток открытого ключа. Удалили пропуск в приложении — он стирается с телефона.
 <li><b>Доступ в дом</b> — если вы вошли по коду дома, личной ссылке или листку с QR: номер квартиры, имя телефона (сначала это название модели, его можно изменить) и ссылка, по которой вы вошли. Приложение передаёт их контроллеру ворот вместе с открытым ключом телефона; квартира и имя телефона зашифрованы, сервер ZMK их прочесть не может. Контроллер хранит список вошедших телефонов — квартира, имя телефона, день входа, открытый ключ, — чтобы администратор дома видел, у кого есть доступ, и мог его отключить. Администратор может очистить этот список.
 <li><b>Мои ссылки</b> — выданные вами ссылки курьерам и гостям, только в телефоне: чтобы переслать ссылку ещё раз или отменить её. Каждая стирается, когда кончается её срок. Отменяя ссылку, приложение отправляет контроллеру ворот (по Bluetooth или через сервер ZMK) пропуск гостя, ваш пропуск и подпись ключом телефона; контроллер помнит отмену до конца срока ссылки. Сервер только передаёт сообщение и не хранит его.
 <li><b>Счёт ссылок курьерам и гостям</b> — время выдачи ссылок за последние сутки, только в телефоне: чтобы предупредить, что предел ворот на сутки исчерпан. Записи старше суток стираются, когда вы снова выдаёте ссылку.
@@ -129,6 +133,8 @@
 <p><b>Ссылка курьеру или гостю через интернет.</b> Если вы, выдавая ссылку, выбрали «И через интернет», страница ссылки на сайте ZMK отправляет на сервер ZMK то же, что по Bluetooth: пропуск курьера или гостя, ваш пропуск (номер, ворота, срок, открытый ключ вашего телефона), открытый ключ и подпись телефона курьера. Сервер только передаёт это контроллеру ворот и не хранит; решение принимает контроллер. Ссылка работает на одном телефоне — на том, где её открыли первый раз.
 <p><b>Короткая ссылка курьеру или гостю.</b> Чтобы ссылка была короткой, приложение кладёт пропуск из неё на сервер ZMK — зашифрованным. Ключ есть только в самой ссылке, поэтому прочесть пропуск сервер не может. Запись стирается вскоре после конца срока ссылки.
 <p><b>Управление через интернет.</b> Если владелец включил его на контроллере и выбрал на экране владельца «Интернет», приложение тем же путём передаёт контроллеру его команды: настройки, новые коды, расписание, сеть Wi-Fi. Новые коды и пароль Wi-Fi уходят зашифрованными, сервер их прочесть не может; сам мастер-код не передаётся — только подпись, сделанная им. Номер контроллера (12 знаков) приложение хранит на телефоне, чтобы найти контроллер на сервере.
+<p><b>Служебный пропуск у шлагбаума.</b> Только по Bluetooth, через интернет он не работает. Приложение передаёт контроллеру пропуск, время телефона и подпись ключом телефона. Контроллер записывает в свой журнал открытие или отказ: номер пропуска, службу, метку ключа телефона и время.
+<p><b>Паспорт контроллера.</b> Контроллер ZMK сам, без вашего приложения, запрашивает через сервер ZMK паспорт — документ о том, что это настоящая плата ZMK; выдаёт его владелец ZMK. Сервер хранит номер контроллера, его открытый ключ, название и паспорт. Данных жильцов и их телефонов там нет.
 
 <h2>Что приложение НЕ делает</h2>
 <ul>
@@ -162,7 +168,7 @@
 
 <section id="en" lang="en">
 <h1>ZMK Privacy Policy</h1>
-<p class="upd">Version of 27 December 2026</p>
+<p class="upd">Version of 2 January 2027</p>
 
 <div class="box"><b>In short: the app collects no data about you. It uses the internet only on your action (open, control, join a building, request a pass, send a guest link) and while it waits for an answer to your link or request.</b>
 It has no accounts, no analytics and no advertising.</div>
@@ -177,6 +183,7 @@ It has no accounts, no analytics and no advertising.</div>
 <li><b>The chosen interface language</b> — Russian, Kazakh or English, if you switched it by hand.
 <li><b>The timer schedule</b> — only on the owner's phone, if the owner wrote a schedule to the controller. It is used to show it again and check it against the controller. Periods "on pause" are kept only on the phone.
 <li><b>A pass</b> — if the complex admin issued one to you: the pass number, gates and validity. With it, the phone's key: it is created in the phone's secure chip and never leaves it; the app only receives the public key and signatures.
+<li><b>A service pass</b> — emergency services only (ambulance, fire service, police and others): the service, the label you typed yourself (station, crew, vehicle), the pass number and its validity. It comes with its own phone key in the phone's secure chip, which never leaves the phone. You send the request (public key, service, label) to the ZMK owner yourself in a messenger, and the pass comes back the same way. The ZMK owner's computer keeps a list of issued service passes: number, service, label, validity and a fingerprint of the public key. If you delete the pass in the app, it is erased from the phone.
 <li><b>Building access</b> — if you joined with a house code, a personal link or a QR sheet: the flat number, a phone name (at first the model name, you can change it) and the link you joined with. The app passes them to the gate controller together with the phone’s public key; the flat and the phone name are encrypted, the ZMK server cannot read them. The controller keeps the list of joined phones — flat, phone name, day of joining, public key — so that the building administrator can see who has access and disconnect them. The administrator can clear this list.
 <li><b>My links</b> — the courier and guest links you issued, only on the phone: to send a link again or cancel it. Each is erased when its term ends. To cancel a link, the app sends the gate controller (over Bluetooth or via the ZMK server) the guest pass, your pass and a signature by the phone key; the controller remembers the cancellation until the link ends. The server only passes the message on and does not store it.
 <li><b>The count of courier and guest links</b> — when links were issued during the last 24 hours, only on the phone: to warn you that the gate's daily limit is reached. Records older than a day are erased the next time you issue a link.
@@ -200,6 +207,8 @@ It has no accounts, no analytics and no advertising.</div>
 <p><b>Courier or guest link via internet.</b> If, when issuing a link, you chose “Also via internet”, the link page on the ZMK website sends the ZMK server the same as over Bluetooth: the courier or guest pass, your pass (number, gates, validity, your phone’s public key), the courier phone’s public key and signature. The server only passes this to the gate controller and does not store it; the controller makes the decision. The link works on one phone only — the one that opens it first.
 <p><b>Short link for a courier or guest.</b> To keep the link short, the app puts the pass from it on the ZMK server — encrypted. The key is only in the link itself, so the server cannot read the pass. The record is erased soon after the link expires.
 <p><b>Control via internet.</b> If the owner has turned it on in the controller and chose “Internet” on the owner screen, the app sends the owner’s commands to the controller the same way: settings, new codes, the schedule, the Wi-Fi network. New codes and the Wi-Fi password are sent encrypted, the server cannot read them; the master code itself is never sent — only a signature made with it. The app keeps the controller number (12 characters) on the phone to find the controller on the server.
+<p><b>A service pass at the barrier.</b> Bluetooth only; it does not work over the internet. The app sends the controller the pass, the phone's time and a signature made with the phone key. The controller records the opening or the refusal in its log: pass number, service, a tag of the phone key and the time.
+<p><b>Controller passport.</b> A ZMK controller asks for its passport — proof that it is a genuine ZMK board — through the ZMK server on its own, without your app; the ZMK owner issues it. The server keeps the controller number, its public key, its name and the passport. It holds no data about residents or their phones.
 
 <h2>What the app does NOT do</h2>
 <ul>
